@@ -1,0 +1,489 @@
+﻿
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuc天市場 | なんでも売ってる（大嘘）</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Meiryo", sans-serif;
+  background: #f2f2f2;
+  color: #222;
+}
+header {
+  background: #ff6600;
+  color: white;
+  padding: 22px;
+  text-align: center;
+}
+header h1 { margin: 0; font-size: 32px; }
+header p { margin-bottom: 0; }
+main { max-width: 1100px; margin: auto; padding: 20px; }
+.search-area {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+input, select, textarea, button {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+}
+#search { flex: 1; min-width: 0; }
+button {
+  cursor: pointer;
+  background: #ff6600;
+  color: white;
+  border: none;
+}
+button:hover { filter: brightness(.9); }
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.categories button { background: #555; }
+.categories button.active { background: #ff6600; }
+h2 { border-bottom: 3px solid #ff6600; padding-bottom: 8px; }
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+.product {
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  box-shadow: 0 2px 8px #0001;
+}
+.product h3 { margin-top: 5px; }
+.category-label {
+  display: inline-block;
+  background: #eee;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.price {
+  color: #e44b00;
+  font-size: 20px;
+  font-weight: bold;
+}
+.description { color: #555; min-height: 45px; }
+.product button { width: 100%; margin-top: 8px; }
+.details {
+  margin-top: 10px;
+  border-top: 1px solid #ddd;
+  padding-top: 10px;
+}
+.details summary { cursor: pointer; color: #e65b00; }
+.review {
+  background: #f7f7f7;
+  padding: 8px;
+  border-radius: 7px;
+  margin: 7px 0;
+  font-size: 14px;
+}
+.review-form { display: grid; gap: 7px; margin-top: 10px; }
+.review-form textarea { resize: vertical; }
+.stars { color: #e99b00; }
+.cart, .ranking {
+  background: white;
+  padding: 18px;
+  border-radius: 12px;
+  margin-top: 25px;
+  box-shadow: 0 2px 8px #0001;
+}
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #ddd;
+  padding: 10px 0;
+}
+.cart-item button { padding: 6px 10px; }
+.cart-controls { display: flex; gap: 5px; align-items: center; }
+.total { font-size: 22px; font-weight: bold; color: #e44b00; }
+.ranking li { padding: 7px; }
+.empty { color: #777; }
+footer {
+  margin-top: 35px;
+  padding: 20px;
+  text-align: center;
+  background: #333;
+  color: white;
+}
+@media(max-width: 550px) {
+  .search-area { flex-direction: column; }
+  .cart-item { align-items: flex-start; flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Fuc天市場</h1>
+  <p>あなたの欲しいものが、たぶん見つかる。</p>
+  <p>※商品の品質・存在・常識は保証しません。</p>
+</header>
+
+<main>
+  <h2>🔍 商品を探す</h2>
+  <div class="search-area">
+    <input id="search" placeholder="商品名で検索..." oninput="renderProducts()">
+    <select id="sort" onchange="renderProducts()">
+      <option value="default">通常表示</option>
+      <option value="popular">人気順</option>
+      <option value="cheap">価格が安い順</option>
+      <option value="expensive">価格が高い順</option>
+    </select>
+  </div>
+
+  <div class="categories">
+    <button class="active" onclick="setCategory('すべて',this)">すべて</button>
+    <button onclick="setCategory('PC',this)">💻 PC</button>
+    <button onclick="setCategory('ゲーム',this)">🎮 ゲーム</button>
+    <button onclick="setCategory('家電',this)">📺 家電</button>
+    <button onclick="setCategory('その他',this)">📦 その他</button>
+  </div>
+
+  <h2>📦 商品一覧</h2>
+  <div id="products" class="products"></div>
+
+  <section class="ranking">
+    <h2>🏆 人気商品ランキング</h2>
+    <ol id="ranking"></ol>
+  </section>
+
+  <section class="cart">
+    <h2>🛒 ショッピングカート</h2>
+    <div id="cart"></div>
+    <p class="total" id="total">合計：￥0</p>
+    <button onclick="clearCart()">カートを空にする</button>
+    <button onclick="checkout()">購入する</button>
+  </section>
+</main>
+
+<footer>
+  Fuc天市場 © 2099<br>
+  配送業者：校長先生<br>
+  お問い合わせ：校長室まで
+</footer>
+
+<script>
+const products = [
+  {
+    id: 1, name: "0.5型テレビ", price: 98000,
+    category: "家電", popularity: 60,
+    description: "画面サイズ0.5型。目を凝らしてご覧ください。"
+  },
+  {
+    id: 2, name: "PS5（PS2＆PS3）", price: 5980,
+    category: "ゲーム", popularity: 90,
+    description: "PS5なのかPS2なのかPS3なのかは不明。"
+  },
+  {
+    id: 3, name: "アメリカ・フロリダ州（土地全部）", price: 598,
+    category: "その他", popularity: 80,
+    description: "フロリダ州がまるごと手に入る！たぶん。"
+  },
+  {
+    id: 4, name: "おばあちゃんの遺骨", price: 398,
+    category: "その他", popularity: 10,
+    description: "商品としての取り扱いは架空のネタです。"
+  },
+  {
+    id: 5, name: "Nintendo Wii 豪華セット", price: 4980,
+    category: "ゲーム", popularity: 75,
+    description: "豪華らしい。何が豪華なのかは秘密。"
+  },
+  {
+    id: 6, name: "iPopopon 18 Pro", price: 2980,
+    category: "家電", popularity: 100,
+    description: "充電端子：VGA。OS：Windows ME OEM。"
+  },
+  {
+    id: 7, name: "Windows ME OEM版", price: 198,
+    category: "PC", popularity: 85,
+    description: "伝説のOS。起動するかどうかは運次第。"
+  },
+  {
+    id: 8, name: "Wii（画面バキバキモデル）", price: 25000,
+    category: "ゲーム", popularity: 70,
+    description: "画面が割れている。映像も心もバキバキ。"
+  },
+  {
+    id: 9, name: "時空歪曲ゲーミングPC", price: 123456789100,
+    category: "PC", popularity: 999,
+    description: "Pentium 4 / RTX 4060 Ti / メモリ1GB / ストレージ398GB。電源はGIGABYTE GP-P750GM。マザーボードは自作。CPUクーラーは100均ハンドクーラー。ケースは段ボール。OSはWindows ME。"
+  },
+  {
+    id: 10, name: "GTA Vice CIte（スペルミス版）",
+    price: null, priceLabel: "2G10T0A8B1I4S4C10T",
+    category: "ゲーム", popularity: 500,
+    description: "タイトルのスペルが間違っているゲーム。PCとは別売りです。"
+  }
+];
+
+let selectedCategory = "すべて";
+let cart = {};
+let reviews = JSON.parse(localStorage.getItem("fucReviews") || "{}");
+
+function yen(value) {
+  return "￥" + value.toLocaleString("ja-JP");
+}
+
+function setCategory(category, button) {
+  selectedCategory = category;
+  document.querySelectorAll(".categories button")
+    .forEach(b => b.classList.remove("active"));
+  button.classList.add("active");
+  renderProducts();
+}
+
+function getReviews(id) {
+  return reviews[id] || [];
+}
+
+function averageRating(id) {
+  const list = getReviews(id);
+  if (!list.length) return "まだレビューなし";
+  const avg = list.reduce((sum, r) => sum + r.stars, 0) / list.length;
+  return "★".repeat(Math.round(avg)) + "☆".repeat(5 - Math.round(avg))
+    + " (" + avg.toFixed(1) + ")";
+}
+
+function renderProducts() {
+  const keyword = document.getElementById("search").value.toLowerCase();
+  const sort = document.getElementById("sort").value;
+
+  let list = products.filter(p =>
+    (selectedCategory === "すべて" || p.category === selectedCategory) &&
+    p.name.toLowerCase().includes(keyword)
+  );
+
+  if (sort === "popular") list.sort((a,b) => b.popularity - a.popularity);
+  if (sort === "cheap") list.sort((a,b) =>
+    (a.price ?? Infinity) - (b.price ?? Infinity));
+  if (sort === "expensive") list.sort((a,b) =>
+    (b.price ?? -1) - (a.price ?? -1));
+
+  const area = document.getElementById("products");
+  area.innerHTML = "";
+
+  if (!list.length) {
+    area.innerHTML = '<p class="empty">商品が見つかりませんでした。</p>';
+    return;
+  }
+
+  list.forEach(p => {
+    const card = document.createElement("article");
+    card.className = "product";
+
+    const title = document.createElement("h3");
+    title.textContent = p.name;
+
+    const category = document.createElement("span");
+    category.className = "category-label";
+    category.textContent = p.category;
+
+    const price = document.createElement("p");
+    price.className = "price";
+    price.textContent = p.price === null ? p.priceLabel : yen(p.price);
+
+    const desc = document.createElement("p");
+    desc.className = "description";
+    desc.textContent = p.description;
+
+    const rating = document.createElement("p");
+    rating.className = "stars";
+    rating.textContent = averageRating(p.id);
+
+    const add = document.createElement("button");
+    add.textContent = "カートに追加";
+    add.onclick = () => addToCart(p.id);
+
+    const details = document.createElement("details");
+    details.className = "details";
+    const summary = document.createElement("summary");
+    summary.textContent = "レビューを見る・書く";
+    details.appendChild(summary);
+
+    const reviewArea = document.createElement("div");
+    getReviews(p.id).forEach(r => {
+      const item = document.createElement("div");
+      item.className = "review";
+      item.textContent = "★".repeat(r.stars) + "☆".repeat(5-r.stars)
+        + " 「" + r.comment + "」";
+      reviewArea.appendChild(item);
+    });
+
+    if (!getReviews(p.id).length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "まだレビューはありません。最初のレビューを書こう！";
+      reviewArea.appendChild(empty);
+    }
+
+    const form = document.createElement("div");
+    form.className = "review-form";
+
+    const stars = document.createElement("select");
+    stars.innerHTML = `
+      <option value="5">★★★★★ 5</option>
+      <option value="4">★★★★☆ 4</option>
+      <option value="3">★★★☆☆ 3</option>
+      <option value="2">★★☆☆☆ 2</option>
+      <option value="1">★☆☆☆☆ 1</option>
+    `;
+
+    const comment = document.createElement("textarea");
+    comment.placeholder = "レビューを書いてね！";
+    comment.maxLength = 150;
+
+    const submit = document.createElement("button");
+    submit.textContent = "レビュー投稿";
+    submit.onclick = () => {
+      const text = comment.value.trim();
+      if (!text) {
+        alert("レビューを入力してください！");
+        return;
+      }
+      if (!reviews[p.id]) reviews[p.id] = [];
+      reviews[p.id].push({
+        stars: Number(stars.value),
+        comment: text
+      });
+      localStorage.setItem("fucReviews", JSON.stringify(reviews));
+      renderProducts();
+    };
+
+    form.append(stars, comment, submit);
+    details.append(reviewArea, form);
+    card.append(category, title, price, desc, rating, add, details);
+    area.appendChild(card);
+  });
+}
+
+function addToCart(id) {
+  cart[id] = (cart[id] || 0) + 1;
+  renderCart();
+}
+
+function changeQuantity(id, amount) {
+  cart[id] = (cart[id] || 0) + amount;
+  if (cart[id] <= 0) delete cart[id];
+  renderCart();
+}
+
+function removeFromCart(id) {
+  delete cart[id];
+  renderCart();
+}
+
+function clearCart() {
+  cart = {};
+  renderCart();
+}
+
+function renderCart() {
+  const area = document.getElementById("cart");
+  area.innerHTML = "";
+  let total = 0;
+  let unpriced = false;
+
+  const ids = Object.keys(cart);
+
+  if (!ids.length) {
+    area.innerHTML = '<p class="empty">カートは空です。</p>';
+  }
+
+  ids.forEach(id => {
+    const p = products.find(x => x.id === Number(id));
+    if (!p) return;
+
+    if (p.price === null) {
+      unpriced = true;
+    } else {
+      total += p.price * cart[id];
+    }
+
+    const row = document.createElement("div");
+    row.className = "cart-item";
+
+    const name = document.createElement("strong");
+    name.textContent = p.name + " × " + cart[id];
+
+    const price = document.createElement("span");
+    price.textContent = p.price === null
+      ? p.priceLabel
+      : yen(p.price * cart[id]);
+
+    const controls = document.createElement("div");
+    controls.className = "cart-controls";
+
+    const minus = document.createElement("button");
+    minus.textContent = "－";
+    minus.onclick = () => changeQuantity(p.id, -1);
+
+    const plus = document.createElement("button");
+    plus.textContent = "＋";
+    plus.onclick = () => changeQuantity(p.id, 1);
+
+    const remove = document.createElement("button");
+    remove.textContent = "削除";
+    remove.onclick = () => removeFromCart(p.id);
+
+    controls.append(minus, plus, remove);
+    row.append(name, price, controls);
+    area.appendChild(row);
+  });
+
+  document.getElementById("total").textContent =
+    "合計：" + yen(total) +
+    (unpriced ? " ＋ 暗号価格の商品あり（計算不能）" : "");
+}
+
+function renderRanking() {
+  const area = document.getElementById("ranking");
+  area.innerHTML = "";
+  [...products]
+    .sort((a,b) => b.popularity - a.popularity)
+    .slice(0,5)
+    .forEach(p => {
+      const li = document.createElement("li");
+      li.textContent = p.name + "（人気度：" + p.popularity + "）";
+      area.appendChild(li);
+    });
+}
+
+function checkout() {
+  if (!Object.keys(cart).length) {
+    alert("カートが空です。");
+    return;
+  }
+
+  const count = Object.values(cart).reduce((a,b) => a+b, 0);
+  const ok = confirm(
+    "本当に購入しますか？\n商品数：" + count +
+    "\n配送業者：校長先生\n配送予定：西暦2099年"
+  );
+
+  if (ok) {
+    alert("注文を受け付けました！\n校長先生が配送します。\n到着まであと73年。");
+    clearCart();
+  }
+}
+
+renderProducts();
+renderCart();
+renderRanking();
+</script>
+</body>
+</html>
